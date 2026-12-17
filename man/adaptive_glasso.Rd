@@ -15,7 +15,8 @@ adaptive_glasso(
   seed = 123L,
   penalize_diagonal = TRUE,
   tol = 1e-04,
-  maxit = 10000L
+  maxit = 10000L,
+  cores = 1L
 )
 }
 \arguments{
@@ -30,12 +31,12 @@ diagonal of the sample covariance matrix. Default is \code{0.10}.}
 Default is \code{0.32}.}
 
 \item{lambda}{Optional positive regularization parameter. If \code{NULL},
-\code{lambda} is selected automatically by cross-validation using
-\code{CVglasso}. If a positive numeric value is supplied, that fixed value
-is used and cross-validation is skipped.}
+\code{lambda} is selected automatically by internal K-fold cross-validation,
+with the number of folds specified by \code{nfolds}. If a positive numeric
+value is supplied, that fixed value is used and cross-validation is skipped.}
 
-\item{lam.min.ratio}{Minimum-to-maximum lambda ratio used by
-\code{CVglasso} when \code{lambda = NULL}. Default is \code{0.01}.}
+\item{lam.min.ratio}{Minimum-to-maximum lambda ratio used to
+construct the regularization grid when \code{lambda = NULL}. Default is \code{0.01}.}
 
 \item{nfolds}{Number of cross-validation folds used when
 \code{lambda = NULL}. Default is \code{5}.}
@@ -55,6 +56,12 @@ lasso fitting routines. Default is \code{1e-4}.}
 
 \item{maxit}{Maximum number of graphical lasso iterations.
 Default is \code{10000}.}
+
+\item{cores}{Positive integer specifying the number of workers used
+for cross-validation. Default is \code{1L} (serial execution).
+Values greater than one enable parallel execution.
+When \code{cores} exceeds \code{nfolds}, it is reduced to \code{nfolds}.
+This argument is ignored when a fixed \code{lambda} is supplied.}
 }
 \value{
 An object of class \code{"adaptive_glasso_fit"} containing the
@@ -63,6 +70,9 @@ precision estimate, adaptive weights, adaptive penalty matrix,
 selected or supplied \code{lambda}, ridge and adaptive stabilization
 constants, cross-validation results when applicable, and fitting
 diagnostics.
+When cross-validation is performed, \code{cv} contains the lambda grid,
+fold-specific errors, average errors, selected lambda, and fold indices.
+When a fixed \code{lambda} is supplied, \code{cv} is \code{NULL}.
 }
 \description{
 Fits an adaptive graphical lasso model for sparse precision-matrix
@@ -84,7 +94,7 @@ followed by the edge-specific penalties
 The value of \code{lambda} can be handled in two ways:
 \itemize{
 \item \code{lambda = NULL}: \code{lambda} is selected automatically by
-cross-validation using \code{CVglasso}.
+internal K-fold cross-validation (five folds by default).
 \item \verb{lambda =} a positive numeric value: the supplied value is used
 directly and cross-validation is not performed.
 }

@@ -19,7 +19,7 @@
 #' The value of `lambda` can be handled in two ways:
 #'
 #' - `lambda = NULL`: `lambda` is selected automatically by
-#'   cross-validation using `CVglasso`.
+#'   internal K-fold cross-validation (five folds by default).
 #' - `lambda =` a positive numeric value: the supplied value is used
 #'   directly and cross-validation is not performed.
 #'
@@ -34,11 +34,11 @@
 #'   \eqn{w_{ij} = 1/(|\hat{\omega}^{init}_{ij}| + d)}.
 #'   Default is `0.32`.
 #' @param lambda Optional positive regularization parameter. If `NULL`,
-#'   `lambda` is selected automatically by cross-validation using
-#'   `CVglasso`. If a positive numeric value is supplied, that fixed value
-#'   is used and cross-validation is skipped.
-#' @param lam.min.ratio Minimum-to-maximum lambda ratio used by
-#'   `CVglasso` when `lambda = NULL`. Default is `0.01`.
+#'   `lambda` is selected automatically by internal K-fold cross-validation,
+#'   with the number of folds specified by `nfolds`. If a positive numeric
+#'   value is supplied, that fixed value is used and cross-validation is skipped.
+#' @param lam.min.ratio Minimum-to-maximum lambda ratio used to
+#'   construct the regularization grid when `lambda = NULL`. Default is `0.01`.
 #' @param nfolds Number of cross-validation folds used when
 #'   `lambda = NULL`. Default is `5`.
 #' @param standardize Logical; if `TRUE`, variables are standardized
@@ -52,13 +52,20 @@
 #'   lasso fitting routines. Default is `1e-4`.
 #' @param maxit Maximum number of graphical lasso iterations.
 #'   Default is `10000`.
-#'
+#' @param cores Positive integer specifying the number of workers used
+#'   for cross-validation. Default is `1L` (serial execution).
+#'   Values greater than one enable parallel execution.
+#'   When `cores` exceeds `nfolds`, it is reduced to `nfolds`.
+#'   This argument is ignored when a fixed `lambda` is supplied.
 #' @return An object of class `"adaptive_glasso_fit"` containing the
 #'   fitted precision and covariance matrices, adjacency matrix, initial
 #'   precision estimate, adaptive weights, adaptive penalty matrix,
 #'   selected or supplied `lambda`, ridge and adaptive stabilization
 #'   constants, cross-validation results when applicable, and fitting
 #'   diagnostics.
+#'   When cross-validation is performed, `cv` contains the lambda grid,
+#'   fold-specific errors, average errors, selected lambda, and fold indices.
+#'   When a fixed `lambda` is supplied, `cv` is `NULL`.
 #'
 #' @examples
 #' set.seed(123)
@@ -99,7 +106,8 @@ adaptive_glasso <- function(
     seed = 123L,
     penalize_diagonal = TRUE,
     tol = 1e-4,
-    maxit = 10000L
+    maxit = 10000L,
+    cores = 1L
 ) {
 
   call <- match.call()
@@ -235,16 +243,14 @@ adaptive_glasso <- function(
       set.seed(seed)
     }
 
-    cv_fit <- CVglasso::CVglasso(
-      X = x_fit,
-      lam.min.ratio = lam.min.ratio,
-      nobs = nrow(x_fit),
-      K = nfolds,
-      diagonal = FALSE,
-      tol = tol,
-      maxit = maxit,
-      trace = "none"
-    )
+      cv_fit <- .adaptive_glasso_cv(
+        x = x_fit,
+        lam.min.ratio = lam.min.ratio,
+        nfolds = nfolds,
+        tol = tol,
+        maxit = maxit,
+        cores = cores
+      )
 
     cv_mean_error <- rowMeans(cv_fit$CV.error)
 

@@ -26,8 +26,9 @@ penalties are
 
 \deqn{\rho_{ij} = \lambda w_{ij}.}
 
-If \code{lambda} is not supplied, it is selected by cross-validation using
-\code{CVglasso}.
+If \code{lambda} is not supplied, it is selected by internal K-fold
+cross-validation (five folds by default), with optional parallel
+execution controlled by \code{cores}.
 
 The method can be applied when the sample size is smaller than, equal to,
 or larger than the number of variables.
@@ -71,6 +72,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Elizabeth B. Amona \email{amonaelizabeth1@gmail.com} (\href{https://orcid.org/0000-0002-7575-788X}{ORCID}) [copyright holder]
+
+Authors:
+\itemize{
+  \item Elizabeth B. Amona \email{amonaelizabeth1@gmail.com} (\href{https://orcid.org/0000-0002-7575-788X}{ORCID}) [copyright holder]
+}
 
 }
 \keyword{internal}

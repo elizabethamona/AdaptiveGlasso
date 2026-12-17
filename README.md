@@ -53,7 +53,7 @@ ridge = 0.10
 
 The regularization parameter \(\lambda\) can be handled in two ways:
 
-- `lambda = NULL` — select \(\lambda\) automatically by cross-validation using `CVglasso`;
+- `lambda = NULL` — select \(\lambda\) automatically by internal K-fold cross-validation (five folds by default);
 - `lambda =` a positive numeric value — use the supplied value directly and skip cross-validation.
 
 ### 4. Initial graphical lasso estimate
@@ -107,7 +107,14 @@ The resulting fitted object contains the final precision and covariance matrices
 
 ## Installation
 
-AdaptiveGlasso is currently available from GitHub and is being prepared for CRAN submission.
+The stable release of AdaptiveGlasso is available from CRAN:
+
+```r
+install.packages("AdaptiveGlasso")
+```
+
+The development version is maintained on GitHub.
+
 
 The package can be installed from GitHub using `remotes`:
 
@@ -169,7 +176,7 @@ fit_cv <- adaptive_glasso(
 )
 ```
 
-Because `lambda = NULL`, cross-validation is performed using `CVglasso`.
+Because `lambda = NULL`, internal K-fold cross-validation is performed, using five folds by default.
 
 The selected value can be inspected using:
 
@@ -182,6 +189,41 @@ and the fitted model can be printed directly:
 ```r
 fit_cv
 ```
+
+---
+
+## Parallel cross-validation
+
+By default, cross-validation is performed serially (`cores = 1L`).
+Users can enable parallel execution by specifying more than one core.
+
+For example, five-fold cross-validation using five workers:
+
+```r
+fit_parallel <- adaptive_glasso(
+    x = x,
+    lambda = NULL,
+    nfolds = 5L,
+    seed = 123L,
+    cores = 5L
+)
+```
+
+The effective number of workers satisfies
+
+$$
+1 \leq \mathrm{cores}_{\mathrm{used}} \leq \mathrm{nfolds}.
+$$
+
+If `cores` exceeds `nfolds`, it is automatically reduced to `nfolds`.
+Users should also consider available CPU and memory resources.
+
+Cross-validation folds are generated before parallel execution, ensuring
+consistent fold allocation for a given seed. Serial and parallel execution
+use the same statistical procedure.
+
+When a fixed `lambda` is supplied, cross-validation is skipped and
+`cores` has no effect.
 
 ---
 
@@ -227,15 +269,16 @@ The principal defaults are:
 | `ridge` | `0.10` | Ridge stabilization added to the covariance diagonal |
 | `d` | `0.32` | Stabilization constant used in the adaptive weights |
 | `lambda` | `NULL` | Select lambda by cross-validation |
-| `lam.min.ratio` | `0.01` | Minimum-to-maximum lambda ratio used by `CVglasso` |
+| `lam.min.ratio` | `0.01` | Minimum-to-maximum lambda ratio used to construct the regularization grid |
 | `nfolds` | `5` | Number of cross-validation folds |
 | `standardize` | `TRUE` | Standardize variables before fitting |
 | `seed` | `123` | Seed used for reproducible cross-validation |
 | `penalize_diagonal` | `TRUE` | Penalize diagonal elements in the graphical lasso fitting steps |
 | `tol` | `1e-4` | Graphical lasso convergence tolerance |
 | `maxit` | `10000` | Maximum number of graphical lasso iterations |
+| `cores` | `1L` | Number of workers used for cross-validation |
 
-During automatic lambda selection, `CVglasso` uses its unpenalized-diagonal cross-validation formulation. The initial and final graphical lasso fits then use the value supplied through `penalize_diagonal`, which defaults to `TRUE`.
+During automatic lambda selection, the internal cross-validation procedure uses unpenalized diagonal elements. The initial and final graphical lasso fits then use the value supplied through `penalize_diagonal`, which defaults to `TRUE`.
 
 ---
 
@@ -389,6 +432,15 @@ fit_cv$cv_mean_error
 fit_cv$lambda
 ```
 
+The internal cross-validation results are stored in `fit_cv$cv`:
+
+- `Lambdas`: candidate regularization parameters;
+- `CV.error`: fold-specific cross-validation errors;
+- `AVG.error`: average cross-validation errors;
+- `lambda`: selected regularization parameter;
+- `folds`: observation indices assigned to each validation fold.
+
+
 When a numeric lambda is supplied directly, cross-validation is skipped.
 
 ---
@@ -434,6 +486,9 @@ AdaptiveGlasso includes automated tests covering:
 - adjacency-matrix construction;
 - coefficient extraction;
 - automatic cross-validation;
+- complete and non-overlapping validation fold allocation;
+- reproducibility of cross-validation fold assignments;
+- equivalence of serial and parallel cross-validation results;
 - invalid-input handling; and
 - fitting under \(n<p\), \(n=p\), and \(n>p\) settings.
 
@@ -472,7 +527,7 @@ AdaptiveGlasso accompanies the methodological manuscript:
 
 The manuscript develops and evaluates the adaptive graphical lasso approach through methodological formulation, simulation studies, sensitivity analyses, and a real-world symptom-network application.
 
-The manuscript is currently being finalized for submission. The complete publication citation will be added here when available.
+The complete publication citation will be added here when available.
 
 ---
 

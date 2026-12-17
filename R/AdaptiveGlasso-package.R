@@ -21,8 +21,9 @@
 #'
 #' \deqn{\rho_{ij} = \lambda w_{ij}.}
 #'
-#' If `lambda` is not supplied, it is selected by cross-validation using
-#' `CVglasso`.
+#' If `lambda` is not supplied, it is selected by internal K-fold
+#' cross-validation (five folds by default), with optional parallel
+#' execution controlled by `cores`.
 #'
 #' The method can be applied when the sample size is smaller than, equal to,
 #' or larger than the number of variables.
